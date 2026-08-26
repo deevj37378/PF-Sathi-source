@@ -34,7 +34,7 @@ function serveFile(res, requestPath) {
 }
 function sendFile(res, body, type) { res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' }); res.end(body); }
 
-const server = http.createServer(async (req, res) => {
+async function handleRequest(req, res) {
   try {
     if (req.method === 'POST' && req.url === '/api/login') {
       const { uan, password } = await readBody(req);
@@ -76,7 +76,28 @@ const server = http.createServer(async (req, res) => {
     if (req.url.startsWith('/api/')) return json(res, 404, { error: 'API route not found.' });
     serveFile(res, req.url.split('?')[0]);
   } catch (error) { console.error(error); json(res, error.status || 500, { error: error.status ? error.message : 'Something went wrong in the demo. Please try again.' }); }
-});
-initialiseDatabase()
-  .then(() => server.listen(port, () => console.log(`PF Sathi running at http://localhost:${port}`)))
-  .catch(error => { console.error('PF Sathi could not connect to PostgreSQL.', error); process.exit(1); });
+}
+
+let databaseReady;
+function ensureDatabase() {
+  databaseReady ||= initialiseDatabase();
+  return databaseReady;
+}
+
+async function vercelHandler(req, res) {
+  try {
+    await ensureDatabase();
+    return handleRequest(req, res);
+  } catch (error) {
+    console.error('PF Sathi database initialization failed.', error);
+    return json(res, 503, { error: 'The demo database is temporarily unavailable.' });
+  }
+}
+
+if (require.main === module) {
+  ensureDatabase()
+    .then(() => http.createServer(handleRequest).listen(port, () => console.log(`PF Sathi running at http://localhost:${port}`)))
+    .catch(error => { console.error('PF Sathi could not connect to PostgreSQL.', error); process.exit(1); });
+}
+
+module.exports = vercelHandler;

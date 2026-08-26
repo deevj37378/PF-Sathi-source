@@ -4,7 +4,14 @@ const crypto = require('node:crypto');
 const { Pool } = require('pg');
 
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL must be set. See docker-compose.yml.');
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : false });
+const isNeon = process.env.DATABASE_URL.includes('neon.tech') || process.env.DATABASE_URL.includes('neon.com');
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.DATABASE_SSL === 'true' || isNeon ? { rejectUnauthorized: false } : false,
+  max: 5,
+  connectionTimeoutMillis: 10000,
+  idleTimeoutMillis: 10000
+});
 
 async function initialiseDatabase() {
   await pool.query(fs.readFileSync(path.join(__dirname, 'db', 'init.sql'), 'utf8'));
