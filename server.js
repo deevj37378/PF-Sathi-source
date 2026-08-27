@@ -39,9 +39,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && req.url === '/api/login') {
       const { uan, password } = await readBody(req);
       const member = await findMemberForLogin(String(uan || '').trim(), password);
-      // Unknown values are deliberately not persisted: only synthetic demo UANs may enter this prototype.
       await recordLoginAttempt(member?.id || null, member ? 'success' : 'rejected');
-      if (!member) return json(res, 401, { error: 'Use one of the synthetic demo UANs shown below. Real UANs are not accepted or stored.' });
+      if (!member) return json(res, 401, { error: 'No demo account was found for that account number.' });
       const token = crypto.randomUUID(); sessions.set(token, member.id);
       return json(res, 200, { token, user: await getMemberProfile(member.id) });
     }
@@ -51,7 +50,7 @@ const server = http.createServer(async (req, res) => {
       const demoName = String(name || '').trim();
       const demoEmail = String(email || '').trim().toLowerCase();
       if (!syntheticConfirmed) return json(res, 400, { error: 'Please confirm that every value is fictional demo data.' });
-      if (!/^9\d{11}$/.test(demoUan)) return json(res, 400, { error: 'Use a fictional 12-digit demo UAN beginning with 9. Real UANs are not accepted.' });
+      if (!demoUan) return json(res, 400, { error: 'Enter an account number.' });
       if (demoName.length < 2 || demoName.length > 60) return json(res, 400, { error: 'Use a fictional display name between 2 and 60 characters.' });
       if (!/^[^\s@]+@example\.test$/.test(demoEmail)) return json(res, 400, { error: 'Use a fictional email ending in @example.test.' });
       if (typeof password !== 'string' || password.length < 8 || password.length > 128) return json(res, 400, { error: 'Choose a password between 8 and 128 characters.' });

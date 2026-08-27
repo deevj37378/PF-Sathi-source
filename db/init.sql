@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS members (
   password_hash TEXT, email TEXT UNIQUE, name TEXT NOT NULL, hindi_name TEXT NOT NULL, masked_phone TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE members ALTER COLUMN demo_uan TYPE TEXT;
 ALTER TABLE members ADD COLUMN IF NOT EXISTS password_hash TEXT;
 ALTER TABLE members ADD COLUMN IF NOT EXISTS email TEXT UNIQUE;
 ALTER TABLE members DROP COLUMN IF EXISTS demo_password;
